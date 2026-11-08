@@ -24,8 +24,8 @@ MODEL = os.environ.get("LFM3_MODEL", "lfm3-vl-2b-qad")
 RAG = os.path.expanduser("~/.omp/agent/skills/tutor-ads-rag/rag")
 
 def _cfg():
-    """Lê projeto.env (raiz do projeto): CHAVE="valor"."""
-    d, f = {}, os.path.join(os.path.dirname(__file__), "..", "projeto.env")
+    """Lê projeto.env (raiz do projeto): CHAVE="valor". Resolve symlink p/ chamar na raiz."""
+    d, f = {}, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "projeto.env")
     for l in open(f, encoding="utf-8"):
         m = re.match(r'\s*(\w+)="?(.*?)"?\s*$', l)
         if m and not l.lstrip().startswith("#"):
@@ -143,11 +143,15 @@ def cmd_simulado(a):
 
 
 p = argparse.ArgumentParser()
-s = p.add_subparsers(dest="c", required=True)
+s = p.add_subparsers(dest="c")
 for n, f in (("duvida", cmd_duvida), ("mcq", cmd_mcq), ("simulado", cmd_simulado)):
     sp = s.add_parser(n); sp.add_argument("texto", nargs="?", default="-"); sp.set_defaults(f=f)
     if n == "mcq": sp.add_argument("-v", "--verbose", action="store_true")
     if n == "simulado": sp.add_argument("-n", type=int, default=3)
+# sem subcomando (ou primeiro arg não é modo): trata tudo como pergunta de duvida —
+# tolera chamadas imperfeitas de modelos pequenos (ex.: `python tutor.py "pergunta"`)
+if len(sys.argv) < 2 or sys.argv[1] not in ("duvida", "mcq", "simulado"):
+    sys.argv = ["tutor.py", "duvida"] + sys.argv[1:]
 a = p.parse_args()
 if a.texto == "-":
     a.texto = sys.stdin.read().strip()

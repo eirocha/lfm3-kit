@@ -17,6 +17,7 @@ cp -r "$KIT/scripts" "$KIT/.omp" "$NEW/"
 mkdir -p "$NEW/templates"
 cp "$KIT/templates/AGENTS.md.template" "$NEW/templates/"
 sed "s/@TEMA@/$DISC/g" "$KIT/templates/omp-lfm3.sh" > "$NEW/scripts/omp-lfm3.sh" && chmod +x "$NEW/scripts/omp-lfm3.sh"
+ln -sf scripts/tutor.py "$NEW/tutor.py"   # chamadas imperfeitas na raiz também funcionam
 rm -rf "$NEW/scripts/__pycache__"
 for d in aulas desafio estudos; do [ -e "$ORIG/$d" ] && ln -s "../$NOME/$d" "$NEW/$d"; done
 
