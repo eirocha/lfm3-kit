@@ -17,11 +17,6 @@ cd "$(dirname "$0")/.."
 BASE="${LFM3_BASE:-http://127.0.0.1:8086}"
 curl -sf "$BASE/health" >/dev/null || { echo "LFM3 fora do ar. Rode: systemctl --user start lfm3-vl-q4"; exit 1; }
 PROMPT='Você é o tutor de @TEMA@. Responda sempre em português do Brasil, de forma curta.
-REGRA ABSOLUTA: qualquer pergunta de conteúdo deve ser respondida chamando a tool bash UMA vez com o comando cru:
-python3 scripts/tutor.py duvida - <<EOF
-<pergunta numa linha>
-EOF
-Questão com alternativas: troque duvida por mcq. Simulado de questões: troque por simulado.
-Repasse a saída do comando quase literal — ela já traz a citação (p. N) da fonte. Nunca responda de memória nem use trechos de contexto como fonte. Slash commands não são comandos de shell. Se o comando falhar, repita o mesmo comando uma vez.'
+REGRA ABSOLUTA: para qualquer pergunta de conteúdo, chame a tool bash UMA vez executando o tutor local deste projeto (script tutor.py, modos duvida/mcq/simulado, passando a pergunta do usuário). Depois repasse a saída dele EXATAMENTE como veio — que já traz citação (p. N). Nunca responda de memória nem use o contexto como fonte. Se a saída for recusa (FORA DO ACERVO ou NÃO VERIFICADO), repasse a recusa e NADA mais — não tente responder por conta própria, nem invente autor, página ou conteúdo. Se o tutor falhar, repita a chamada.'
 exec omp --profile lfm3 --system-prompt "$PROMPT" --model "${LFM3_OMP_MODEL:-lfm3-vl/lfm3-vl-2b-qad}" \
   --thinking off --tools bash --no-skills --no-rules --no-context-files "$@"

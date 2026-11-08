@@ -60,16 +60,17 @@ def rag_ground(query: str) -> str:
         sys.exit(f"Erro na RAG ({RAG}): {(r.stderr or r.stdout)[-300:]}")
     hits = [h for h in hits if h["doc_id"] in DOCS and float(h.get("sim") or 0) >= MIN_SIM]
     if not hits:
-        # 2º passe: prefixa o tema do acervo (título casa com chunks de metadados do livro:
-        # expediente/autores p/ perguntas tipo "quem é o autor?")
-        q2 = f"{CFG['DISCIPLINA']} — {query}"
-        r = subprocess.run([RAG, "ground", q2, "-n", "40", "-k", "2", "--json"],
-                           capture_output=True, text=True, timeout=180)
-        try:
-            hits = json.loads(r.stdout[r.stdout.index("{"):]).get("hits", [])
-        except (ValueError, KeyError):
-            hits = []
-        hits = [h for h in hits if h["doc_id"] in DOCS and float(h.get("sim") or 0) >= MIN_SIM]
+        # 2º passe SOMENTE para perguntas de metadados do livro (autor, editora, ano...):
+        # o título força ranking dos chunks de expediente; para o resto, recusa honesta.
+        if re.search(r"autor|autora|escreveu|escrito|editora|expediente|crédito|publicad|quem (escreveu|publicou)|que ano|de que ano|quando foi (publicado|lançado)", query, re.I):
+            q2 = f"{CFG['DISCIPLINA']} — {query}"
+            r = subprocess.run([RAG, "ground", q2, "-n", "40", "-k", "2", "--json"],
+                               capture_output=True, text=True, timeout=180)
+            try:
+                hits = json.loads(r.stdout[r.stdout.index("{"):]).get("hits", [])
+            except (ValueError, KeyError):
+                hits = []
+            hits = [h for h in hits if h["doc_id"] in DOCS and float(h.get("sim") or 0) >= MIN_SIM]
     if not hits:
         return ""
     out = []
