@@ -36,6 +36,10 @@ CFG = _cfg()
 DOCS = [d.strip() for d in CFG["DOC_ID"].split(",") if d.strip()]
 THINK_MCQ = os.environ.get("LFM3_THINK_MCQ", "1") == "1"
 CTX_CHARS = int(os.environ.get("LFM3_CTX_CHARS", "6000"))  # ~1.5k tokens de RAG
+MIN_SIM = float(os.environ.get("LFM3_MIN_SIM", "0.45"))  # piso p/ trecho sustentar resposta
+
+RECUSA = ("Não encontrei esse conteúdo no acervo indexado da disciplina. "
+          "Só respondo com base nos trechos recuperados. [NÃO VERIFICADO]")
 
 SYSTEM = (
     f"Você é um tutor de {CFG['DISCIPLINA']}. "
@@ -53,14 +57,13 @@ def rag_ground(query: str) -> str:
         hits = json.loads(r.stdout[r.stdout.index("{"):])["hits"]
     except (ValueError, KeyError):
         sys.exit(f"Erro na RAG ({RAG}): {(r.stderr or r.stdout)[-300:]}")
-    hits = [h for h in hits if h["doc_id"] in DOCS]
+    hits = [h for h in hits if h["doc_id"] in DOCS and float(h.get("sim") or 0) >= MIN_SIM]
     if not hits:
-        return "[SEM TRECHOS NA APOSTILA]"
+        return ""
     out = []
     for h in hits[:3]:
         chunks = sorted([(v["chunk"], v["texto"]) for v in h.get("vizinhos", [])] + [(h["chunk"], h["texto"])])
-        out.append(f"[{h['doc_id']} · chunk {h['chunk']} · sim {h['sim']:.2f}]\n"
-                   + "\n".join(t.replace("\n", " ") for _, t in chunks))
+        out.append("\n".join(t.replace("\n", " ") for _, t in chunks))
     return "\n\n".join(out)[:CTX_CHARS]
 
 
@@ -80,14 +83,22 @@ def chat(user: str, max_tokens=1200, temperature=0.2, system=None, think=False) 
     req = urllib.request.Request(URL, json.dumps(body).encode(),
                                  {"Content-Type": "application/json"})
     msg = json.load(urllib.request.urlopen(req, timeout=600))["choices"][0]["message"]
-    # server com --reasoning on: resposta final em content; se vazio, cai no raciocínio
-    return (msg.get("content") or "").strip() or (msg.get("reasoning_content") or "").strip()
+    # server com --reasoning-format none: bloco <think> vem cru dentro de content
+    txt = (msg.get("content") or "").strip() or (msg.get("reasoning_content") or "").strip()
+    if "</think>" in txt:
+        txt = txt.rsplit("</think>", 1)[-1].strip()
+    return txt
 
 
 def cmd_duvida(a):
     ctx = rag_ground(a.texto)
+    if not ctx:
+        print(RECUSA)
+        return
     print(chat(f"TRECHOS:\n{ctx}\n\nPERGUNTA: {a.texto}\n\n"
-               "Responda em até 5 linhas, direto, citando (p. N)."))
+               "Responda em até 5 linhas, com suas próprias palavras (NÃO copie os trechos), "
+               "citando (p. N). Se os trechos forem exercícios, use apenas a teoria explicada neles.",
+               temperature=0.0))
 
 
 SYSTEM_MCQ = (
@@ -104,6 +115,9 @@ def _letra(txt):
 
 def cmd_mcq(a):
     ctx = rag_ground(a.texto)
+    if not ctx:
+        print("[NÃO VERIFICADO] Sem trechos no acervo para essa questão. RESPOSTA: ?")
+        return
     sysm = SYSTEM_MCQ.format(d=CFG["DISCIPLINA"])
     prompt = (f"TRECHOS:\n{ctx}\n\nQUESTÃO:\n{a.texto}\n\n"
               "Descarte alternativas absolutistas ('sempre', 'nunca', 'apenas') não sustentadas pelos trechos.")
@@ -120,6 +134,9 @@ def cmd_mcq(a):
 
 def cmd_simulado(a):
     ctx = rag_ground(a.texto)
+    if not ctx:
+        print(RECUSA)
+        return
     print(chat(f"TRECHOS:\n{ctx}\n\nCrie {a.n} questões de múltipla escolha (A-D, 1 correta) "
                f"sobre '{a.texto}' baseadas SOMENTE nos trechos. Alterne a posição da correta. "
                "No fim, GABARITO com justificativa e (p. N).", max_tokens=2000, temperature=0.5))
