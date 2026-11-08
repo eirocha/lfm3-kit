@@ -38,8 +38,9 @@ THINK_MCQ = os.environ.get("LFM3_THINK_MCQ", "1") == "1"
 CTX_CHARS = int(os.environ.get("LFM3_CTX_CHARS", "6000"))  # ~1.5k tokens de RAG
 MIN_SIM = float(os.environ.get("LFM3_MIN_SIM", "0.45"))  # piso p/ trecho sustentar resposta
 
-RECUSA = ("Não encontrei esse conteúdo no acervo indexado da disciplina. "
-          "Só respondo com base nos trechos recuperados. [NÃO VERIFICADO]")
+RECUSA = ("FORA DO ACERVO: não há trechos sobre esse tema na apostila indexada. "
+          "Informe ao usuário que você não pode responder sobre isso e NÃO invente resposta, "
+          "nem cite página. [NÃO VERIFICADO]")
 
 SYSTEM = (
     f"Você é um tutor de {CFG['DISCIPLINA']}. "
@@ -148,10 +149,10 @@ for n, f in (("duvida", cmd_duvida), ("mcq", cmd_mcq), ("simulado", cmd_simulado
     sp = s.add_parser(n); sp.add_argument("texto", nargs="?", default="-"); sp.set_defaults(f=f)
     if n == "mcq": sp.add_argument("-v", "--verbose", action="store_true")
     if n == "simulado": sp.add_argument("-n", type=int, default=3)
-# sem subcomando (ou primeiro arg não é modo): trata tudo como pergunta de duvida —
-# tolera chamadas imperfeitas de modelos pequenos (ex.: `python tutor.py "pergunta"`)
+# sem subcomando (ou primeiro arg não é modo): junta tudo como pergunta de duvida —
+# tolera chamadas imperfeitas sem aspas (ex.: `python tutor.py quem é o autor do livro?`)
 if len(sys.argv) < 2 or sys.argv[1] not in ("duvida", "mcq", "simulado"):
-    sys.argv = ["tutor.py", "duvida"] + sys.argv[1:]
+    sys.argv = ["tutor.py", "duvida", " ".join(sys.argv[1:])]
 a = p.parse_args()
 if a.texto == "-":
     a.texto = sys.stdin.read().strip()
