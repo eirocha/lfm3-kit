@@ -1,0 +1,53 @@
+# AGENTS.md — {{NOME}} (variante LFM3-VL 2B)
+
+Tutor de **{{DISCIPLINA}}** (projeto `{{NOME}}`)
+adaptado ao modelo local **LFM3-VL 2B QAD-Q4_0** (`llama-server`, porta 8086, alias `lfm3-vl-2b-qad`).
+Replicar para outro projeto: ver `~/Projects/lfm3-kit/README.md` (config em `projeto.env`).
+
+## Regras para modelo pequeno (2B)
+
+1. **Responda em português do Brasil.** (Sem isso o modelo raciocina em inglês.)
+2. **RAG primeiro, sempre**: `scripts/tutor.py` já injeta os trechos; nunca responda de memória.
+3. **Uma tarefa por prompt.** Respostas curtas (≤ 5 linhas), sem tabelas grandes.
+4. **Só use os trechos fornecidos.** Faltou base → `[NÃO VERIFICADO]`.
+5. **Cite `(p. N)`** ao explicar conteúdo.
+6. **MCQ**: descarte alternativas absolutistas ("sempre", "nunca", "apenas") não sustentadas;
+   termine com `RESPOSTA: <letra>`.
+7. Não entregue solução pronta de exercício/prática sem o usuário tentar antes.
+
+## Escopo
+{{ESCOPO}}
+
+## Comandos
+| Comando | Função |
+|---|---|
+| `/duvida <pergunta>` | `scripts/tutor.py duvida` |
+| `/questao <enunciado+alternativas>` | `scripts/tutor.py mcq` |
+| `/simulado <tema>` | `scripts/tutor.py simulado` |
+
+## Uso com oh-my-pi (omp) + 2B
+
+Lançar: `scripts/omp-lfm3.sh` — arquitetura pós-diagnóstico (2026-11-08, aplicada em todas as variantes):
+- `--profile lfm3` — settings isolados; `~/.omp/profiles/lfm3/agent/config.yml` com `memory: backend: off`
+  (memória injetada fazia o 2B tratar blocos de memória como fonte e pular a RAG).
+- `--system-prompt` **substitui** o builtin (~18.7k chars → ~1.1k com a REGRA do tutor.py).
+- `--no-context-files --no-skills --no-rules` — este AGENTS.md é documentação humana, não entra no contexto.
+- `--tools bash --thinking off` — menu com exatamente 1 tool.
+
+**Validação de nova variante:** primeiro turno tem que chamar `tutor.py` 1× e responder com `(p. N)` real,
+em < 15 s, com contexto final < 5%. Falhou → o workspace não herdou o profile/launcher corretos
+(veja REPLICAR.md § oh-my-pi).
+
+O protocolo de tool-use (chamar `tutor.py` 1×, repassar saída com `(p. N)`, nunca responder de memória)
+vive no system prompt do launcher — não neste arquivo.
+
+## Servidor
+```bash
+systemctl --user start lfm3-vl-q4      # sobe o llama-server (--reasoning off, -c 65536)
+curl -s localhost:8086/v1/models        # health
+```
+Variáveis: `LFM3_URL`, `LFM3_MODEL`, `LFM3_CTX_CHARS` (orçamento de RAG, padrão 6000 chars).
+
+## Limites conhecidos
+- Sem benchmark próprio ainda. Rode `python3 scripts/bench.py <questoes.md> <gabarito>` e registre aqui o placar e os vieses.
+- Viés típico de 2B: tende a uma letra fixa e erra questões que exigem **negar** afirmativas absolutistas — verifique manualmente.

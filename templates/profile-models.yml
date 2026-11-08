@@ -1,0 +1,13 @@
+providers:
+   lfm3-vl:
+      baseUrl: http://127.0.0.1:8086/v1
+      api: openai-completions
+      auth: none
+      models:
+         - id: lfm3-vl-2b-qad
+           name: LFM3-VL 2B QAD-Q4_0 (local)
+           reasoning: true
+           contextWindow: 65536
+           maxTokens: 8192
+           compat:
+              supportsReasoningEffort: true
