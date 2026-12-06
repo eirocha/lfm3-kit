@@ -1,5 +1,9 @@
 # lfm3-kit
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
+[![llama.cpp](https://img.shields.io/badge/Backend-llama.cpp-orange.svg)](https://github.com/ggml-org/llama.cpp)
+
 Single-source toolkit for building grounded **2B-parameter local LLM tutors** (`llama.cpp`) paired with **deterministic external RAG** and automated evaluation benchmarks.
 
 Instead of letting a small 2B model orchestrate multi-step retrieval or improvise citations, `lfm3-kit` moves retrieval, similarity gating, and citation verification outside the model so the 2B model only synthesizes answers from verified context.
@@ -60,3 +64,7 @@ EOF
 ```bash
 python3 scripts/bench.py <questions.md> <answer-key> --think 0
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
