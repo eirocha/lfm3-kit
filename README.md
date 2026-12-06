@@ -18,6 +18,17 @@ Instead of letting a small 2B model orchestrate multi-step retrieval or improvis
   - Replacing bloated default system prompts with a compact, abstract contract prevents context dilution.
 - **Variant generator (`novo-projeto.sh`):** Scaffolds domain-specific tutor workspaces from shared templates (`templates/`), keeping runtime scripts (`tutor.py`, `bench.py`) in one place.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    Q["User Query / MCQ"] --> RAG["External RAG CLI\n(Top-k + Metadata Pass)"]
+    RAG --> Gate{"Similarity >= LFM3_MIN_SIM?"}
+    Gate -- No --> Refusal["Deterministic Refusal\n(Zero Hallucinated Citations)"]
+    Gate -- Yes --> LLM["Local 2B LLM (llama.cpp)\n--reasoning off · --temp 0.0/0.1"]
+    LLM --> Out["Grounded Answer + Citations"]
+```
+
 ## Repository Structure
 
 ```text
